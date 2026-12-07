@@ -274,8 +274,8 @@ export function useJsonForm() {
     return ''
   })
 
-  /** Concatena los campos participantes y calcula el SHA-256 del token. */
-  async function computeToken(tokenLabel: string): Promise<string> {
+  /** Concatena los campos participantes en orden (sin separador). */
+  function buildHashChain(tokenLabel: string): string {
     let chain = ''
     for (const field of fields.value) {
       if (!field.participates || field.label === tokenLabel || field.type === 'null') continue
@@ -284,7 +284,22 @@ export function useJsonForm() {
       if (text.trim() === '') continue
       chain += text
     }
-    return sha256Hex(chain)
+    return chain
+  }
+
+  /**
+   * Cadena completa que entra al SHA-256 (texto exacto a hashear).
+   * null mientras no haya campo del token marcado.
+   */
+  const hashInput = computed<string | null>(() => {
+    const tokenLabel = tokenField.value
+    if (tokenLabel === null) return null
+    return buildHashChain(tokenLabel)
+  })
+
+  /** Calcula el SHA-256 del token a partir de la cadena de campos participantes. */
+  async function computeToken(tokenLabel: string): Promise<string> {
+    return sha256Hex(buildHashChain(tokenLabel))
   }
 
   /** Genera el JSON de salida con el token calculado. */
@@ -327,6 +342,7 @@ export function useJsonForm() {
   return {
     fields,
     tokenField,
+    hashInput,
     parseError,
     isParsed,
     output,

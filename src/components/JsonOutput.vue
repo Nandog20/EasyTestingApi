@@ -3,6 +3,7 @@ import { ref } from 'vue'
 
 const props = defineProps<{
   output: string | null
+  hashInput: string | null
   disabled: boolean
   hint: string
 }>()
@@ -10,6 +11,7 @@ const props = defineProps<{
 const emit = defineEmits<{ generate: [] }>()
 
 const copied = ref(false)
+const hashCopied = ref(false)
 
 async function copy() {
   if (props.output === null) return
@@ -18,6 +20,19 @@ async function copy() {
     copied.value = true
     setTimeout(() => {
       copied.value = false
+    }, 1500)
+  } catch {
+    // Portapapeles no disponible; se ignora silenciosamente.
+  }
+}
+
+async function copyHash() {
+  if (props.hashInput === null) return
+  try {
+    await navigator.clipboard.writeText(props.hashInput)
+    hashCopied.value = true
+    setTimeout(() => {
+      hashCopied.value = false
     }, 1500)
   } catch {
     // Portapapeles no disponible; se ignora silenciosamente.
@@ -42,6 +57,20 @@ async function copy() {
     </div>
 
     <p v-if="disabled && hint" class="output__hint" role="status">{{ hint }}</p>
+
+    <div v-if="hashInput !== null" class="output__panel">
+      <div class="output__panel-head">
+        <h3 class="output__title">Cadena a hashear (previa al SHA-256)</h3>
+        <button class="output__copy" type="button" @click="copyHash">
+          {{ hashCopied ? '¡Copiado!' : 'Copiar cadena' }}
+        </button>
+      </div>
+      <pre class="output__pre"><code>{{ hashInput === '' ? '(cadena vacía)' : hashInput }}</code></pre>
+      <p class="output__note">
+        Este es el texto exacto que entra al SHA-256 ({{ hashInput.length }} caracteres). Los campos
+        vacíos se omiten y no llevan separador entre valores.
+      </p>
+    </div>
 
     <div v-if="output !== null" class="output__panel">
       <h3 class="output__title">JSON de salida</h3>
@@ -106,6 +135,24 @@ async function copy() {
 .output__title {
   margin: 1rem 0 0.5rem;
   font-size: 1rem;
+}
+
+.output__panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.output__panel-head .output__title {
+  margin: 1rem 0 0.5rem;
+}
+
+.output__note {
+  margin: 0.5rem 0 0;
+  color: var(--color-muted, #5b6675);
+  font-size: 0.82rem;
 }
 
 .output__pre {

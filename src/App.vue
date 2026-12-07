@@ -8,6 +8,7 @@ import { useJsonForm } from './composables/useJsonForm'
 const {
   fields,
   tokenField,
+  hashInput,
   parseError,
   isParsed,
   output,
@@ -48,7 +49,13 @@ const {
         @update:tokenField="setTokenField"
       />
 
-      <JsonOutput :output="output" :disabled="!canGenerate" :hint="generateHint" @generate="generate" />
+      <JsonOutput
+        :output="output"
+        :hash-input="hashInput"
+        :disabled="!canGenerate"
+        :hint="generateHint"
+        @generate="generate"
+      />
     </section>
   </main>
 </template>
