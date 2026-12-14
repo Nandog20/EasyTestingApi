@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import EditableFieldsForm from './components/EditableFieldsForm.vue'
-import EndpointTitleInput from './components/EndpointTitleInput.vue'
 import JsonInputForm from './components/JsonInputForm.vue'
 import JsonOutput from './components/JsonOutput.vue'
+import PagesNav from './components/PagesNav.vue'
 import { useJsonForm } from './composables/useJsonForm'
+import { usePageStore } from './composables/usePageStore'
+
+const store = usePageStore()
+const { pages, activeId, active: page, select, create, duplicate, remove, clearAll } = store
 
 const {
   fields,
@@ -18,7 +22,7 @@ const {
   applyJson,
   setTokenField,
   generate,
-} = useJsonForm()
+} = useJsonForm(store)
 </script>
 
 <template>
@@ -29,10 +33,19 @@ const {
         Pega un JSON, conviértelo en formulario editable y elige qué campos intervienen en el token.
       </p>
 
-      <EndpointTitleInput class="app__endpoint" />
+      <PagesNav
+        class="app__pages"
+        :pages="pages"
+        :active-id="activeId"
+        @select="select"
+        @create="create"
+        @duplicate="duplicate"
+        @remove="remove"
+        @clearAll="clearAll"
+      />
     </header>
 
-    <JsonInputForm :error="parseError" @submit="applyJson" />
+    <JsonInputForm v-model="page.jsonText" :error="parseError" @submit="applyJson" />
 
     <section v-if="isParsed" class="app__section">
       <h2>Campos del JSON</h2>
@@ -99,9 +112,8 @@ const {
   color: var(--color-muted);
 }
 
-.app__endpoint {
-  margin-top: 1rem;
-  max-width: 420px;
+.app__pages {
+  margin-top: 1.25rem;
 }
 
 .app__section {

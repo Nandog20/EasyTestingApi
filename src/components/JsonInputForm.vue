@@ -1,15 +1,21 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+/** Texto crudo que escribe el usuario en el textarea (propiedad de la página activa). */
+const props = defineProps<{
+  modelValue: string
+  error?: string
+}>()
 
-/** Texto crudo que escribe el usuario en el textarea. */
-const text = ref('')
+const emit = defineEmits<{
+  'update:modelValue': [text: string]
+  submit: [text: string]
+}>()
 
-defineProps<{ error?: string }>()
-
-const emit = defineEmits<{ submit: [text: string] }>()
+function onInput(event: Event) {
+  emit('update:modelValue', (event.target as HTMLTextAreaElement).value)
+}
 
 function onSubmit() {
-  emit('submit', text.value)
+  emit('submit', props.modelValue)
 }
 </script>
 
@@ -18,11 +24,12 @@ function onSubmit() {
     <label class="json-input__label" for="json-source">JSON de entrada</label>
     <textarea
       id="json-source"
-      v-model="text"
       class="json-input__textarea"
       rows="12"
       spellcheck="false"
+      :value="props.modelValue"
       placeholder='{"nombre": "Juan", "edad": 25, "direccion": {"calle": "Av. Siempreviva", "numero": 742}, "token": ""}'
+      @input="onInput"
     ></textarea>
 
     <p v-if="error" class="json-input__error" role="alert">{{ error }}</p>

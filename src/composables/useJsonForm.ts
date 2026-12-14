@@ -1,5 +1,6 @@
-import { computed, ref, watch } from 'vue'
-import type { FieldType, LeafField } from '../types'
+import { computed, watch } from 'vue'
+import type { FieldType, LeafField, PageState } from '../types'
+import type { PageStore } from './usePageStore'
 import { sha256Hex } from './useSha256'
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -168,20 +169,58 @@ function buildOutput(
  *   el orden original del JSON: es el orden que se usará para el token).
  * - Guarda qué campo es "el campo del token" (solo uno a la vez).
  * - Valida cada campo según su tipo y genera el JSON de salida con el SHA-256.
+ * - Todo el estado vive en la **página activa** del store, de modo que cada
+ *   página conserva su JSON, su formulario y sus checkboxes de forma
+ *   independiente (y se persiste en localStorage).
+ *
+ * @param store Store de páginas: el formulario lee y escribe sobre `store.active`.
  */
-export function useJsonForm() {
+export function useJsonForm(store: PageStore) {
+  /** Página activa: dueña de todo el estado del formulario. */
+  const page = computed<PageState>(() => store.active.value)
+
   /** JSON original parseado (para reconstruir la salida con su estructura). */
-  const original = ref<Record<string, unknown> | null>(null)
+  const original = computed<Record<string, unknown> | null>({
+    get: () => page.value.original,
+    set: (value) => {
+      page.value.original = value
+    },
+  })
   /** Campos hoja en el mismo orden que aparecen en el JSON original. */
-  const fields = ref<LeafField[]>([])
+  const fields = computed<LeafField[]>({
+    get: () => page.value.fields,
+    set: (value) => {
+      page.value.fields = value
+    },
+  })
   /** label del campo marcado como "es el campo del token" (null = ninguno). */
-  const tokenField = ref<string | null>(null)
+  const tokenField = computed<string | null>({
+    get: () => page.value.tokenField,
+    set: (value) => {
+      page.value.tokenField = value
+    },
+  })
   /** Error del último intento de parseo (vacío si no hay error). */
-  const parseError = ref('')
+  const parseError = computed<string>({
+    get: () => page.value.parseError,
+    set: (value) => {
+      page.value.parseError = value
+    },
+  })
   /** true cuando el JSON ya fue parseado y hay formulario para mostrar. */
-  const isParsed = ref(false)
+  const isParsed = computed<boolean>({
+    get: () => page.value.isParsed,
+    set: (value) => {
+      page.value.isParsed = value
+    },
+  })
   /** JSON de salida formateado (null = aún no se generó). */
-  const output = ref<string | null>(null)
+  const output = computed<string | null>({
+    get: () => page.value.output,
+    set: (value) => {
+      page.value.output = value
+    },
+  })
 
   /** Id de la generación en curso (para descartar respuestas fuera de orden). */
   let generateId = 0
@@ -304,7 +343,10 @@ export function useJsonForm() {
 
   /** Genera el JSON de salida con el token calculado. */
   async function generate(): Promise<void> {
-    if (!canGenerate.value || original.value === null) return
+    if (!canGenerate.value) return
+    const targetPage = page.value
+    const source = original.value
+    if (source === null) return
     const tokenLabel = tokenField.value
     if (tokenLabel === null) return
     const tokenFieldState = fields.value.find((item) => item.label === tokenLabel)
@@ -313,12 +355,13 @@ export function useJsonForm() {
     const id = ++generateId
     try {
       const token = await computeToken(tokenLabel)
-      if (id !== generateId) return
+      // Se descarta si la generación quedó vieja o si se cambió de página.
+      if (id !== generateId || page.value !== targetPage) return
 
       const byPath = new Map<string, LeafField>(
         fields.value.map((field): [string, LeafField] => [JSON.stringify(field.path), field]),
       )
-      const result = buildOutput(original.value, byPath, [], {
+      const result = buildOutput(source, byPath, [], {
         pathKey: JSON.stringify(tokenFieldState.path),
         value: token,
       })

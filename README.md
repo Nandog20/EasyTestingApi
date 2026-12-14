@@ -24,14 +24,24 @@ sin dependencias adicionales.
   actualiza sola al editar cualquier campo.
 - **Campos vacíos** (casos de prueba): se conservan en la salida; si un campo participante está
   vacío, simplemente **se omite de la cadena del hash**.
+- **Páginas**: varias pestañas, cada una con **su propio JSON, su formulario y sus checkboxes**.
+  Se pueden crear, duplicar y eliminar (siempre queda al menos una) y un botón **«Eliminar todo»**
+  borra todas las páginas junto con todo lo guardado.
+- **Persistencia**: todo (páginas, JSON de entrada, valores, tipos, checkboxes, campo del token
+  y salida) se guarda en **`localStorage`** y se restaura al recargar. No hay backend.
 
 ## Cómo funciona
 
-1. Pega el JSON en el formulario de entrada y pulsa **Generar formulario**.
-2. Edita los valores, elige el tipo de dato de cada campo y marca el campo del token y los
+1. (Opcional) Crea tantas **páginas** como necesites: una por endpoint o por caso de prueba.
+   Cada pestaña mantiene su JSON y su formulario de forma independiente.
+2. Pega el JSON en el formulario de entrada y pulsa **Generar formulario**.
+3. Edita los valores, elige el tipo de dato de cada campo y marca el campo del token y los
    campos que participan en él.
-3. Pulsa **Generar JSON con token**: obtienes el JSON con todos tus cambios y el token SHA-256
+4. Pulsa **Generar JSON con token**: obtienes el JSON con todos tus cambios y el token SHA-256
    calculado en su campo.
+
+Todo lo que hagas queda guardado en tu navegador (`localStorage`): al cerrar y volver a abrir la
+app sigues exactamente en la misma página, con el mismo formulario y las mismas casillas marcadas.
 
 Ejemplo de entrada:
 
@@ -85,16 +95,18 @@ pnpm preview      # previsualizar el build de producción
 src/
 ├── App.vue                       # layout principal
 ├── components/
+│   ├── PagesNav.vue              # barra de páginas (pestañas, duplicar, eliminar, eliminar todo)
 │   ├── JsonInputForm.vue         # textarea de entrada + botón enviar
 │   ├── EditableFieldsForm.vue    # grilla de campos editados
 │   ├── FieldRow.vue              # key + input + select de tipo + checkboxes
 │   ├── TypeSelect.vue            # select de tipos de dato
 │   └── JsonOutput.vue            # botón "generar" + JSON de salida con token
 ├── composables/
+│   ├── usePageStore.ts           # páginas + persistencia en localStorage
 │   ├── useJsonForm.ts            # parseo, estado de campos, validación, salida
 │   └── useSha256.ts              # cálculo del token con Web Crypto
 └── types/
-    └── index.ts                  # FieldType, LeafField
+    └── index.ts                  # FieldType, LeafField, PageState
 ```
 
 ## Despliegue (GitHub Pages)

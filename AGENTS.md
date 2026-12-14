@@ -107,22 +107,51 @@ Como la herramienta es para testear, los campos vacíos están permitidos:
 - Un campo vacío **no exime de la validación de tipo**: si su tipo es `string`, vacío es válido; si es `int`, `bool`, `date`, etc. y su tipo no admite vacío, la validación falla y se bloquea la generación. (Al parsear, un `""` se infiere como `string` por defecto.)
 - Se sigue **exigiendo** marcar un campo como "es el campo del token" para poder generar el JSON de salida.
 
+## Páginas y persistencia (localStorage)
+
+La app soporta **varias páginas**: cada una tiene su propio JSON de entrada, su formulario
+(valores, tipos y checkboxes) y su salida, de forma totalmente independiente.
+
+- **UI**: barra `PagesNav` en el encabezado con pestañas, botón **+ Nueva**, botón
+  **Eliminar todo** (borra todas las páginas y todo lo guardado, con confirmación) y, en la fila
+  de acciones, **Duplicar página** y **Eliminar página** (siempre debe quedar al menos una
+  página; ese botón se deshabilita con una sola). Los nombres de página son automáticos
+  (`Página N` o `X (copia)`): no hay input de renombrado.
+- **Store**: `src/composables/usePageStore.ts` (singleton a nivel de módulo) con `pages`,
+  `activeId`, `active` y las acciones `select`, `create`, `duplicate`, `remove`, `clearAll`.
+- **Estado por página** (`PageState` en `types/index.ts`): `id`, `name`, `jsonText`,
+  `original`, `fields`, `tokenField`, `parseError`, `isParsed`, `output`.
+- **`useJsonForm(store)`** ya no tiene estado propio: lee y escribe sobre `store.active` mediante
+  `computed` con get/set. Al cambiar de pestaña cambia todo el formulario.
+- **Persistencia**: todo se guarda en `localStorage` bajo la clave `easytestingapi:pages:v1`
+  (estructura `{ version, activeId, pages }`), con guardado debounced (200 ms) más un flush en
+  `beforeunload`. **No se usa ningún otro mecanismo de storage** (ni sessionStorage, ni cookies,
+  ni IndexedDB).
+- **Carga**: al arrancar se lee y **normaliza** lo guardado; si la clave está vacía, corrupta o
+  tiene basura, se cae a una página por defecto (`Página 1`) sin romper la app. Se descartan
+  campos con forma inválida y se restablece la coherencia (p. ej. si falta `original`, la página
+  queda como no parseada).
+- **Componentes con `v-model`**: `JsonInputForm` (JSON de entrada) recibe el valor de la página
+  activa, en vez de mantener un `ref` local.
+
 ## Estructura de archivos propuesta
 
 ```
 src/
 ├── App.vue                       # layout principal
 ├── components/
-│   ├── JsonInputForm.vue         # textarea de entrada + botón enviar
+│   ├── PagesNav.vue              # barra de páginas (pestañas + acciones)
+│   ├── JsonInputForm.vue         # textarea de entrada + botón enviar (v-model por página)
 │   ├── EditableFieldsForm.vue    # grilla de campos editados
 │   ├── FieldRow.vue              # key + input + select de tipo + checkboxes
 │   ├── TypeSelect.vue            # select de tipos de dato
 │   └── JsonOutput.vue            # botón "generar" + JSON de salida con token
 ├── composables/
+│   ├── usePageStore.ts           # páginas + persistencia en localStorage
 │   ├── useJsonForm.ts            # parseo, estado de campos, validación
 │   └── useSha256.ts              # cálculo del token con Web Crypto
 └── types/
-    └── index.ts                  # FieldType, FieldState, FormState
+    └── index.ts                  # FieldType, LeafField, PageState
 ```
 
 ## Convenciones
