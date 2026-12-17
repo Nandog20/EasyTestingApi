@@ -157,6 +157,8 @@ export interface PageStore {
   select: (id: string) => void
   /** Crea una página nueva y la activa. */
   create: (name?: string) => PageState
+  /** Cambia el nombre de una página (para identificar su endpoint). */
+  rename: (id: string, name: string) => void
   /** Duplica una página (JSON, formulario y checkboxes) y activa la copia. */
   duplicate: (id: string) => PageState | null
   /** Elimina una página (no elimina la última). */
@@ -199,6 +201,14 @@ function create(name?: string): PageState {
   pages.value.push(page)
   activeId.value = page.id
   return page
+}
+
+function rename(id: string, name: string): void {
+  const page = pages.value.find((item) => item.id === id)
+  if (page === undefined) return
+  const clean = name.trim()
+  // Un nombre vacío no se aplica: se conserva el anterior.
+  if (clean !== '') page.name = clean
 }
 
 function duplicate(id: string): PageState | null {
@@ -267,5 +277,5 @@ watch(
 window.addEventListener('beforeunload', persistNow)
 
 export function usePageStore(): PageStore {
-  return { pages, activeId, active, select, create, duplicate, remove, clearAll }
+  return { pages, activeId, active, select, create, rename, duplicate, remove, clearAll }
 }

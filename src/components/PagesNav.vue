@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+
 const props = defineProps<{
   pages: { id: string; name: string }[]
   activeId: string
@@ -7,10 +9,41 @@ const props = defineProps<{
 const emit = defineEmits<{
   select: [id: string]
   create: []
+  rename: [id: string, name: string]
   duplicate: [id: string]
   remove: [id: string]
   clearAll: []
 }>()
+
+/** Borrador local del nombre de la página activa (se confirma al salir del input o con Enter). */
+const nameDraft = ref('')
+
+watch(
+  () => props.activeId,
+  () => {
+    nameDraft.value = props.pages.find((page) => page.id === props.activeId)?.name ?? ''
+  },
+  { immediate: true },
+)
+
+function commitRename() {
+  const page = props.pages.find((item) => item.id === props.activeId)
+  const clean = nameDraft.value.trim()
+
+  if (clean === '') {
+    // Nombre vacío: se revierte al anterior.
+    nameDraft.value = page?.name ?? ''
+    return
+  }
+  if (page !== undefined && clean !== page.name) emit('rename', props.activeId, clean)
+}
+
+/** Indica si el borrador tiene un nombre distinto al actual (para habilitar el botón). */
+const canRename = computed(() => {
+  const page = props.pages.find((item) => item.id === props.activeId)
+  const clean = nameDraft.value.trim()
+  return clean !== '' && page !== undefined && clean !== page.name
+})
 
 function removeActive() {
   const page = props.pages.find((item) => item.id === props.activeId)
@@ -71,6 +104,31 @@ function clearAll() {
       >
         Eliminar todo
       </button>
+    </div>
+
+    <div class="pages__rename">
+      <label class="pages__rename-label" for="page-name">Nombre de la página</label>
+      <input
+        id="page-name"
+        v-model="nameDraft"
+        class="pages__rename-input"
+        type="text"
+        maxlength="80"
+        placeholder="Ej.: GET /usuarios"
+        title="Ponle un nombre que identifique el endpoint de esta página"
+        @blur="commitRename"
+        @keydown.enter="commitRename"
+      />
+      <button
+        type="button"
+        class="pages__rename-button"
+        :disabled="!canRename"
+        :title="canRename ? 'Guarda el nuevo nombre de la página' : 'Escribe un nombre nuevo para cambiarlo'"
+        @click="commitRename"
+      >
+        Cambiar nombre
+      </button>
+      <span class="pages__rename-hint">Identifica el endpoint de la página activa.</span>
     </div>
 
     <div class="pages__editor">
@@ -183,6 +241,61 @@ function clearAll() {
   border-color: #dc2626;
   background: #fef2f2;
   color: #b91c1c;
+}
+
+.pages__rename {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.pages__rename-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.pages__rename-input {
+  flex: 1 1 220px;
+  min-width: 0;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--color-border, #d9dee5);
+  border-radius: 8px;
+  background: #fff;
+  color: #1f2933;
+  font-size: 0.88rem;
+  font-family: inherit;
+}
+
+.pages__rename-input:focus {
+  outline: 2px solid var(--color-accent, #2563eb);
+  outline-offset: 1px;
+  border-color: var(--color-accent, #2563eb);
+}
+
+.pages__rename-hint {
+  color: var(--color-muted, #5b6675);
+  font-size: 0.8rem;
+}
+
+.pages__rename-button {
+  padding: 0.45rem 0.85rem;
+  border: none;
+  border-radius: 8px;
+  background: var(--color-accent, #2563eb);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pages__rename-button:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+.pages__rename-button:disabled {
+  background: #94a3b8;
+  cursor: not-allowed;
 }
 
 .pages__editor {

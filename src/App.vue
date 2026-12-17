@@ -7,7 +7,7 @@ import { useJsonForm } from './composables/useJsonForm'
 import { usePageStore } from './composables/usePageStore'
 
 const store = usePageStore()
-const { pages, activeId, active: page, select, create, duplicate, remove, clearAll } = store
+const { pages, activeId, active: page, select, create, rename, duplicate, remove, clearAll } = store
 
 const {
   fields,
@@ -39,6 +39,7 @@ const {
         :active-id="activeId"
         @select="select"
         @create="create"
+        @rename="rename"
         @duplicate="duplicate"
         @remove="remove"
         @clearAll="clearAll"
